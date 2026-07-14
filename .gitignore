@@ -1,0 +1,28 @@
+# OS / system files
+.DS_Store
+data/.DS_Store
+**/.DS_Store
+
+# Editor / environment
+.idea
+.venv
+
+# Backup / temp files
+adult_dashboard_BROKEN_BACKUP.twb
+adult_dashboard_FIXED.twb
+*.bak
+
+# Copyrighted coursework materials (do not publish)
+/data/VisualAnalyticsResitCourseworkSpecification.pdf
+/data/Visualization Analysis and Design - ebook.pdf
+
+# Large generated data files (regenerate via code/ scripts instead)
+data/tableau/tableau_master.csv
+data/bayes/adult_bayes_imputed.csv
+data/cleaned/adult_clean_with_flags.csv
+data/cleaned/adult_clean.csv
+data/summary/adult_combined_with_flags.csv
+data/projections/projection_joined.csv
+data/bayes/bayesian_holdout_predictions.csv
+data/projections/umap_coords.csv
+data/projections/pca_coords.csv
