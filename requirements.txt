@@ -1,0 +1,8 @@
+pandas>=2.2
+matplotlib>=3.8
+numpy>=1.26
+pymc>=5.0
+arviz>=0.17
+scikit-learn>=1.6
+umap-learn>=0.5
+

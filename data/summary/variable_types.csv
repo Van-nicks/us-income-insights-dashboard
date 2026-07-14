@@ -1,0 +1,17 @@
+variable,semantic_type,unique_count,missing_count,missing_fraction
+row_id,identifier,48842,0,0.0
+age,continuous,74,0,0.0
+workclass,categorical,8,2799,0.05730723557593874
+fnlwgt,continuous,28523,0,0.0
+education,categorical,16,0,0.0
+education-num,continuous,16,0,0.0
+marital-status,categorical,7,0,0.0
+occupation,categorical,14,2809,0.05751197739650301
+relationship,categorical,6,0,0.0
+race,categorical,5,0,0.0
+sex,categorical,2,0,0.0
+capital-gain,continuous,123,0,0.0
+capital-loss,continuous,99,0,0.0
+hours-per-week,continuous,96,0,0.0
+native-country,categorical,41,857,0.017546374022357807
+income,categorical,2,0,0.0

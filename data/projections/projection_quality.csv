@@ -1,0 +1,8 @@
+method,n_rows,n_features,metric,value
+PCA,48842,66,explained_variance_ratio_sum_first2,0.27938345074653625
+PCA,48842,66,explained_variance_ratio_pc1,0.1519075185060501
+PCA,48842,66,explained_variance_ratio_pc2,0.12747593224048615
+UMAP,48842,30,best_kmeans_silhouette,0.4723479747772217
+UMAP,48842,30,best_kmeans_k,7.0
+t-SNE,6000,30,sample_size,6000.0
+t-SNE,6000,30,perplexity,40.0

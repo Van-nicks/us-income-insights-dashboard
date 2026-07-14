@@ -1,0 +1,5 @@
+artifact,rows,note
+pca_coords.csv,48842,Full dataset PCA coordinates
+umap_coords.csv,48842,Full dataset UMAP coordinates with clusters
+tsne_coords.csv,6000,Stratified t-SNE sample
+projection_joined.csv,48842,Joined dashboard-ready table

@@ -1,0 +1,23 @@
+Sensitivity sweep: UMAP (n_neighbors) and t-SNE (perplexity).
+Clustering fixed at k=7 (matches best_k from the main projection run) for fair comparison.
+
+method   parameter  value  is_original_choice  silhouette_k7
+  UMAP n_neighbors     25               False         0.4391
+  UMAP n_neighbors     35                True         0.4511
+  UMAP n_neighbors     50               False         0.4744
+ t-SNE  perplexity     30               False         0.4366
+ t-SNE  perplexity     40                True         0.4582
+ t-SNE  perplexity     50               False         0.4821
+
+UMAP silhouette range across n_neighbors in [25, 35, 50]: 0.0353
+t-SNE silhouette range across perplexity in [30, 40, 50]: 0.0455
+
+Interpretation: silhouette scores increase modestly and monotonically with n_neighbors
+(UMAP) and perplexity (t-SNE), but the range across tested values is small (UMAP: 0.035,
+t-SNE: 0.046), indicating the cluster structure is reasonably stable rather than highly
+sensitive to these choices. The original settings (UMAP n_neighbors=35, t-SNE perplexity=40)
+are not the top-scoring values tested (n_neighbors=50 and perplexity=50 scored marginally
+higher), but they were retained for the main projection outputs as balanced, widely-used
+defaults that preserve both local and global structure without over-smoothing the embedding.
+This sweep is reported for transparency and to demonstrate the robustness of the chosen
+parameters rather than to justify them as globally optimal.

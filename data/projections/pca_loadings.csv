@@ -1,0 +1,67 @@
+encoded_feature,original_variable,pc1_loading,pc2_loading,abs_loading_sum,loading_rank
+num__has_capital_loss,has_capital_loss,-0.046703253,0.63378507,0.68048835,1
+num__capital-loss,capital-loss,-0.04523268,0.6346378,0.6798704,2
+num__capital_net,capital_net,0.564543,-0.08327876,0.6478218,3
+num__capital-gain,capital-gain,0.56365204,-0.049178854,0.6128309,4
+num__has_capital_gain,has_capital_gain,0.44501403,-0.033032402,0.47804642,5
+num__education-num,education-num,0.18395773,0.16402477,0.3479825,6
+num__age,age,0.16219549,0.1574541,0.31964958,7
+num__hours-per-week,hours-per-week,0.15104596,0.14653112,0.29757708,8
+cat__capital_activity_none,capital_activity,-0.112695664,-0.12463735,0.23733301,9
+num__fnlwgt,fnlwgt,-0.056266773,-0.13238434,0.18865111,10
+num__log_fnlwgt,log_fnlwgt,-0.053888198,-0.12841335,0.18230155,11
+cat__marital_status_group_Married,marital_status_group,0.075569004,0.07576077,0.15132977,12
+cat__relationship_Husband,relationship,0.07409872,0.07553064,0.14962935,13
+cat__capital_activity_loss_only,capital_activity,-0.009853877,0.13373956,0.14359343,14
+cat__marital_status_group_Not married,marital_status_group,-0.067770824,-0.06939441,0.13716523,15
+cat__capital_activity_gain_only,capital_activity,0.1225387,-0.0090963375,0.13163504,16
+cat__occupation_group_Professional/Managerial,occupation_group,0.06455576,0.05519088,0.11974664,17
+cat__age_group_18-24,age_group,-0.054156814,-0.057404246,0.11156106,18
+cat__education_stage_Some college / associate,education_stage,0.05111564,0.051325217,0.10244086,19
+cat__relationship_Own-child,relationship,-0.044275746,-0.045903794,0.09017954,20
+cat__sex_Male,sex,0.041441716,0.042026483,0.0834682,21
+cat__sex_Female,sex,-0.041437756,-0.042023633,0.08346139,22
+num__is_us_native,is_us_native,0.029169839,0.050607916,0.079777755,23
+cat__education_stage_Lower secondary,education_stage,-0.04029397,-0.035641376,0.07593535,24
+cat__hours_group_51+,hours_group,0.035077732,0.03122639,0.06630412,25
+cat__age_group_45-54,age_group,0.03131771,0.029593553,0.060911264,26
+cat__workclass_group_Private,workclass_group,-0.029988587,-0.030030144,0.060018733,27
+cat__hours_group_41-50,hours_group,0.028857904,0.029065577,0.05792348,28
+cat__workclass_group_Self-employed,workclass_group,0.029984582,0.023221696,0.05320628,29
+cat__hours_group_20-34,hours_group,-0.024957485,-0.027165119,0.052122604,30
+cat__occupation_group_Service,occupation_group,-0.02287223,-0.02327976,0.04615199,31
+cat__hours_group_35-40,hours_group,-0.025741208,-0.019603116,0.045344323,32
+cat__age_group_35-44,age_group,0.020383706,0.021876462,0.04226017,33
+cat__age_group_25-34,age_group,-0.022884548,-0.017144397,0.040028945,34
+cat__education_stage_Primary or less,education_stage,-0.018868191,-0.01964632,0.03851451,35
+cat__occupation_group_Skilled manual,occupation_group,-0.022187052,-0.016121633,0.038308688,36
+cat__education_stage_Bachelor+,education_stage,0.024356484,0.013542078,0.037898563,37
+cat__age_group_55-64,age_group,0.016109282,0.01587548,0.03198476,38
+cat__race_White,race,0.0125747835,0.016455576,0.02903036,39
+cat__relationship_Not-in-family,relationship,-0.014796712,-0.012473785,0.027270498,40
+cat__race_Black,race,-0.012118722,-0.015052907,0.02717163,41
+cat__hours_group_<20,hours_group,-0.013233464,-0.013521531,0.026754994,42
+cat__education_stage_Upper secondary,education_stage,-0.016305536,-0.009576296,0.025881832,43
+cat__country_region_Latin America/Caribbean,country_region,-0.010265769,-0.014158801,0.024424572,44
+cat__country_region_US,country_region,0.008848484,0.015351665,0.024200149,45
+cat__relationship_Unmarried,relationship,-0.011608504,-0.01245291,0.024061413,46
+cat__occupation_group_Administrative/Sales,occupation_group,-0.01213717,-0.0099721,0.02210927,47
+cat__workclass_group_Government,workclass_group,0.007638729,0.013823736,0.021462467,48
+cat__age_group_65+,age_group,0.00923244,0.007203829,0.01643627,49
+cat__occupation_group_Other/Unknown,occupation_group,-0.0076130414,-0.0070221703,0.014635212,50
+cat__workclass_group_Other/Unknown,workclass_group,-0.0075303544,-0.006924621,0.014454976,51
+cat__marital_status_group_Separated/Widowed/Divorced,marital_status_group,-0.007795403,-0.006371238,0.01416664,52
+cat__relationship_Other-relative,relationship,-0.0067031304,-0.0070422953,0.013745425,53
+cat__relationship_Wife,relationship,0.0032870376,0.0023394884,0.0056265257,54
+cat__race_Other,race,-0.0011157952,-0.0015019034,0.0026176986,55
+cat__race_Asian-Pac-Islander,race,0.0011279408,0.00030220157,0.0014301424,56
+cat__country_region_Other/Unknown,country_region,0.00060921523,-0.0007299395,0.0013391548,57
+cat__country_region_Europe,country_region,-7.1512346e-05,-0.0008955715,0.00096708385,58
+cat__country_region_Asia,country_region,0.00073075894,0.00015708011,0.00088783907,59
+cat__occupation_group_Protective/Government,occupation_group,6.9548776e-05,0.00067932496,0.00074887375,60
+cat__occupation_group_Agriculture,occupation_group,0.00018736032,0.0005247236,0.00071208394,61
+cat__race_Amer-Indian-Eskimo,race,-0.00046770799,-0.00020196482,0.0006696728,62
+cat__country_region_North America (non-US),country_region,0.00012663589,0.00021948043,0.0003461163,63
+cat__country_region_Middle East / Asia,country_region,0.000105278064,0.00010151305,0.00020679111,64
+cat__workclass_group_Other/Inactive,workclass_group,-0.00010310286,-9.10002e-05,0.00019410305,65
+cat__country_region_US Territories,country_region,-8.449906e-05,-4.8653947e-05,0.00013315301,66

@@ -1,0 +1,8 @@
+Projection rows: 48842
+Feature count after encoding: 66
+PCA variance captured (first two components): 0.279
+Top PCA loadings: num__has_capital_loss, num__capital-loss, num__capital_net, num__capital-gain, num__has_capital_gain, num__education-num, num__age, num__hours-per-week
+UMAP best k-means silhouette: 0.472 at k=7
+t-SNE sample size: 6000 with perplexity 40
+Full projection prep time: 0.08 seconds
+Interpretation: income, education, workclass, occupation, and hours-worked structure the major global and local patterns.

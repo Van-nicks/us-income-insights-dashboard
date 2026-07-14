@@ -1,0 +1,7 @@
+method,parameter,value,is_original_choice,silhouette_k7
+UMAP,n_neighbors,25,False,0.4391
+UMAP,n_neighbors,35,True,0.4511
+UMAP,n_neighbors,50,False,0.4744
+t-SNE,perplexity,30,False,0.4366
+t-SNE,perplexity,40,True,0.4582
+t-SNE,perplexity,50,False,0.4821

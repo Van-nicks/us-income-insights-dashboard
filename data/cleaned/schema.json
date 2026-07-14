@@ -1,0 +1,308 @@
+{
+  "source_files": [
+    "adult.data",
+    "adult.test"
+  ],
+  "row_count": 48842,
+  "column_count": 31,
+  "engineered_features": [
+    "income_binary",
+    "age_group",
+    "hours_group",
+    "education_stage",
+    "capital_activity",
+    "has_capital_gain",
+    "has_capital_loss",
+    "log_fnlwgt",
+    "capital_net",
+    "workclass_group",
+    "marital_status_group",
+    "occupation_group",
+    "country_region",
+    "is_us_native",
+    "is_missing_income_label"
+  ],
+  "columns": [
+    {
+      "column": "row_id",
+      "semantic_type": "identifier",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "age",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "workclass",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "string"
+    },
+    {
+      "column": "fnlwgt",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "education",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "string"
+    },
+    {
+      "column": "education-num",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "marital-status",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "string"
+    },
+    {
+      "column": "occupation",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "string"
+    },
+    {
+      "column": "relationship",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "string"
+    },
+    {
+      "column": "race",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "string"
+    },
+    {
+      "column": "sex",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "string"
+    },
+    {
+      "column": "capital-gain",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "capital-loss",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "hours-per-week",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "native-country",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "string"
+    },
+    {
+      "column": "income",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "string"
+    },
+    {
+      "column": "income_binary",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "age_group",
+      "semantic_type": "ordinal categorical",
+      "missing_count": 0,
+      "dtype": "category"
+    },
+    {
+      "column": "hours_group",
+      "semantic_type": "ordinal categorical",
+      "missing_count": 0,
+      "dtype": "category"
+    },
+    {
+      "column": "education_stage",
+      "semantic_type": "ordinal categorical",
+      "missing_count": 0,
+      "dtype": "category"
+    },
+    {
+      "column": "capital_activity",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "str"
+    },
+    {
+      "column": "has_capital_gain",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "has_capital_loss",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "log_fnlwgt",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "float64"
+    },
+    {
+      "column": "capital_net",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "workclass_group",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "str"
+    },
+    {
+      "column": "marital_status_group",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "str"
+    },
+    {
+      "column": "occupation_group",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "str"
+    },
+    {
+      "column": "country_region",
+      "semantic_type": "categorical",
+      "missing_count": 0,
+      "dtype": "str"
+    },
+    {
+      "column": "is_us_native",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "is_missing_income_label",
+      "semantic_type": "numeric",
+      "missing_count": 0,
+      "dtype": "int64"
+    },
+    {
+      "column": "age_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "workclass_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "fnlwgt_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "education_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "education-num_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "marital-status_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "occupation_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "relationship_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "race_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "sex_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "capital-gain_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "capital-loss_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "hours-per-week_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "native-country_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    },
+    {
+      "column": "income_was_missing",
+      "semantic_type": "flag",
+      "missing_count": 0,
+      "dtype": "bool"
+    }
+  ],
+  "notes": [
+    "Categorical missing values are retained as a visible 'Missing' category and flagged with *_was_missing columns.",
+    "Numeric fields are left in numeric form; no mean/mode imputation is applied at this stage.",
+    "The dataset preserves row_id for downstream linking in Tableau and dimensionality reduction outputs."
+  ]
+}

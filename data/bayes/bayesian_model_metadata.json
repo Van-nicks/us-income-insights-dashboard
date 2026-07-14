@@ -1,0 +1,158 @@
+{
+  "seed": 42,
+  "targets": {
+    "workclass": {
+      "flag": "workclass_was_missing",
+      "predictors": [
+        "age_group",
+        "education_stage",
+        "hours_group",
+        "marital_status_group",
+        "relationship",
+        "race",
+        "sex",
+        "capital_activity",
+        "country_region",
+        "occupation_group",
+        "income_binary"
+      ],
+      "categories": [
+        "Private",
+        "Self-emp-not-inc",
+        "Local-gov",
+        "State-gov",
+        "Self-emp-inc",
+        "Federal-gov",
+        "Without-pay",
+        "Never-worked"
+      ],
+      "best_tau": 10.0,
+      "tau_grid": [
+        5.0,
+        10.0,
+        20.0,
+        40.0,
+        80.0
+      ],
+      "missing_count": 2799
+    },
+    "occupation": {
+      "flag": "occupation_was_missing",
+      "predictors": [
+        "age_group",
+        "education_stage",
+        "hours_group",
+        "marital_status_group",
+        "relationship",
+        "race",
+        "sex",
+        "capital_activity",
+        "country_region",
+        "workclass_group",
+        "income_binary"
+      ],
+      "categories": [
+        "Prof-specialty",
+        "Craft-repair",
+        "Exec-managerial",
+        "Adm-clerical",
+        "Sales",
+        "Other-service",
+        "Machine-op-inspct",
+        "Transport-moving",
+        "Handlers-cleaners",
+        "Farming-fishing",
+        "Tech-support",
+        "Protective-serv",
+        "Priv-house-serv",
+        "Armed-Forces"
+      ],
+      "best_tau": 5.0,
+      "tau_grid": [
+        5.0,
+        10.0,
+        20.0,
+        40.0,
+        80.0
+      ],
+      "missing_count": 2809
+    },
+    "native-country": {
+      "flag": "native-country_was_missing",
+      "predictors": [
+        "age_group",
+        "education_stage",
+        "hours_group",
+        "marital_status_group",
+        "relationship",
+        "race",
+        "sex",
+        "capital_activity",
+        "workclass_group",
+        "occupation_group",
+        "income_binary"
+      ],
+      "categories": [
+        "United-States",
+        "Mexico",
+        "Philippines",
+        "Germany",
+        "Puerto-Rico",
+        "Canada",
+        "El-Salvador",
+        "India",
+        "Cuba",
+        "England",
+        "China",
+        "South",
+        "Jamaica",
+        "Italy",
+        "Dominican-Republic",
+        "Japan",
+        "Guatemala",
+        "Poland",
+        "Vietnam",
+        "Columbia",
+        "Haiti",
+        "Portugal",
+        "Taiwan",
+        "Iran",
+        "Greece",
+        "Nicaragua",
+        "Peru",
+        "Ecuador",
+        "France",
+        "Ireland",
+        "Thailand",
+        "Hong",
+        "Cambodia",
+        "Trinadad&Tobago",
+        "Laos",
+        "Yugoslavia",
+        "Outlying-US(Guam-USVI-etc)",
+        "Scotland",
+        "Honduras",
+        "Hungary",
+        "Holand-Netherlands"
+      ],
+      "best_tau": 20.0,
+      "tau_grid": [
+        10.0,
+        20.0,
+        40.0,
+        80.0,
+        120.0
+      ],
+      "missing_count": 857
+    }
+  },
+  "income_groups": {
+    "groupings": [
+      "education_stage \u00d7 sex",
+      "workclass_group",
+      "occupation_group"
+    ],
+    "prior": "Beta(0.5, 0.5) Jeffreys prior",
+    "samples": 20000
+  }
+}

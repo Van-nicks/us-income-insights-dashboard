@@ -1,0 +1,15 @@
+Rows combined: 48842
+Top missing columns:
+ - occupation: 2809 (0.058)
+ - workclass: 2799 (0.057)
+ - native-country: 857 (0.018)
+ - row_id: 0 (0.000)
+ - age: 0 (0.000)
+ - fnlwgt: 0 (0.000)
+ - education: 0 (0.000)
+ - education-num: 0 (0.000)
+ - marital-status: 0 (0.000)
+ - relationship: 0 (0.000)
+
+Numeric columns summary saved to numeric_summary.csv
+Frequency tables saved for: education, workclass, occupation, native-country, relationship, race, sex, marital-status

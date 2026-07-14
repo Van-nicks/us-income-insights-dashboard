@@ -1,0 +1,17 @@
+,missing_count,missing_fraction
+row_id,0,0.0
+age,0,0.0
+workclass,2799,0.05730723557593874
+fnlwgt,0,0.0
+education,0,0.0
+education-num,0,0.0
+marital-status,0,0.0
+occupation,2809,0.05751197739650301
+relationship,0,0.0
+race,0,0.0
+sex,0,0.0
+capital-gain,0,0.0
+capital-loss,0,0.0
+hours-per-week,0,0.0
+native-country,857,0.017546374022357807
+income,0,0.0

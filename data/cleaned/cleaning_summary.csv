@@ -1,0 +1,16 @@
+column,missing_before,missing_after,distinct_before,distinct_after
+age,0,0,74,74
+workclass,2799,0,8,9
+fnlwgt,0,0,28523,28523
+education,0,0,16,16
+education-num,0,0,16,16
+marital-status,0,0,7,7
+occupation,2809,0,14,15
+relationship,0,0,6,6
+race,0,0,5,5
+sex,0,0,2,2
+capital-gain,0,0,123,123
+capital-loss,0,0,99,99
+hours-per-week,0,0,96,96
+native-country,857,0,41,42
+income,0,0,2,2

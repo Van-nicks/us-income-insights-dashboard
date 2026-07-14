@@ -1,0 +1,122 @@
+{
+  "seed": 42,
+  "source_file": "adult_bayes_imputed.csv",
+  "feature_columns": [
+    "age",
+    "education-num",
+    "fnlwgt",
+    "capital-gain",
+    "capital-loss",
+    "hours-per-week",
+    "log_fnlwgt",
+    "capital_net",
+    "has_capital_gain",
+    "has_capital_loss",
+    "is_us_native",
+    "education_stage",
+    "age_group",
+    "hours_group",
+    "capital_activity",
+    "workclass_group",
+    "marital_status_group",
+    "occupation_group",
+    "country_region",
+    "relationship",
+    "race",
+    "sex"
+  ],
+  "numeric_features": [
+    "age",
+    "education-num",
+    "fnlwgt",
+    "capital-gain",
+    "capital-loss",
+    "hours-per-week",
+    "log_fnlwgt",
+    "capital_net",
+    "has_capital_gain",
+    "has_capital_loss",
+    "is_us_native"
+  ],
+  "categorical_features": [
+    "education_stage",
+    "age_group",
+    "hours_group",
+    "capital_activity",
+    "workclass_group",
+    "marital_status_group",
+    "occupation_group",
+    "country_region",
+    "relationship",
+    "race",
+    "sex"
+  ],
+  "pca": {
+    "n_components": 2,
+    "random_state": 42,
+    "explained_variance_ratio": [
+      0.1519075185060501,
+      0.12747593224048615
+    ],
+    "prep_seconds": 0.08229398727416992
+  },
+  "basis_pca": {
+    "n_components": 30,
+    "random_state": 42
+  },
+  "umap": {
+    "n_components": 2,
+    "n_neighbors": 35,
+    "min_dist": 0.12,
+    "metric": "euclidean",
+    "random_state": 42,
+    "best_k": 7,
+    "best_silhouette": 0.4723479747772217
+  },
+  "tsne": {
+    "n_components": 2,
+    "sample_size": 6000,
+    "perplexity": 40,
+    "init": "pca",
+    "learning_rate": "auto",
+    "method": "barnes_hut",
+    "random_state": 42
+  },
+  "cluster_search": {
+    "k_range": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "scores": [
+      {
+        "k": 3,
+        "silhouette": 0.44069722294807434
+      },
+      {
+        "k": 4,
+        "silhouette": 0.4284409284591675
+      },
+      {
+        "k": 5,
+        "silhouette": 0.4451221525669098
+      },
+      {
+        "k": 6,
+        "silhouette": 0.4559501111507416
+      },
+      {
+        "k": 7,
+        "silhouette": 0.4723479747772217
+      }
+    ]
+  },
+  "notes": [
+    "PCA is fit on the complete feature matrix for global structure and interpretability.",
+    "UMAP is fit on a PCA basis to capture nonlinear neighborhoods efficiently.",
+    "t-SNE is fit on a stratified income-balanced sample because full-data t-SNE is expensive.",
+    "All projections retain row_id so the coordinates can be joined in Tableau later."
+  ]
+}
