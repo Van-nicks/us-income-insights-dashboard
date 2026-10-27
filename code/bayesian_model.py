@@ -1,29 +1,29 @@
-#!/usr/bin/env python3
-"""Objective 3: Bayesian modelling for the Adult dataset.
+"""Bayesian modelling for the Adult dataset.
 
-This script implements a top-notch but dependency-light Bayesian workflow using
-conjugate models:
+Two separate things happen here, both using simple conjugate models so I didn't need to pull in PyMC/Stan for something
+this scale of problem can handle with closed-form updates:
 
-1) Hierarchical Dirichlet-multinomial imputation for the three most important
-   categorical missing fields in the Adult data:
-   - workclass
-   - occupation
-   - native-country
+1. Missing categorical fields (workclass, occupation, native-country) get
+   imputed with a hierarchical Dirichlet-multinomial model instead of just
+   filling with the mode. Each missing cell's predicted distribution blends
+   its own subgroup counts with an overall prior, controlled by a
+   shrinkage parameter (tau) chosen via holdout validation.
+2. Income probability (>50K) by subgroup gets estimated with a
+   Beta-Binomial model, giving proper credible intervals instead of just a
+   raw percentage - this is what feeds the "how confident are we"
+   dashboard later.
 
-2) Bayesian inference for income proportions by subgroup using the
-   Beta-Binomial model, with credible intervals for groups that are useful for
-   reporting and dashboarding.
+Outputs (written to data/bayes/):
+    adult_bayes_imputed.csv          - cleaned data with imputed values filled in
+    bayesian_imputation_summary.csv  - holdout accuracy/log-prob per target field
+    bayesian_holdout_predictions.csv - row-level holdout predictions
+    bayesian_income_intervals.csv    - posterior mean + 95% credible interval per subgroup
+    bayesian_tau_grid_search.csv     - tau values tried and their validation scores
+    bayesian_model_metadata.json     - model config, chosen tau, prior settings
+    plots/                           - validation and credible interval charts
+    README.txt
 
-Outputs are written to data/bayes/ and include:
-- adult_bayes_imputed.csv
-- bayesian_imputation_summary.csv
-- bayesian_holdout_predictions.csv
-- bayesian_income_intervals.csv
-- bayesian_model_metadata.json
-- plots/...
-- README.txt
-
-Run:
+Usage:
     python3 code/bayesian_model.py
 """
 
@@ -41,7 +41,6 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "cleaned"
 OUT_DIR = ROOT / "data" / "bayes"
@@ -52,6 +51,11 @@ PLOT_DIR.mkdir(parents=True, exist_ok=True)
 SEED = 42
 RNG = np.random.default_rng(SEED)
 
+# predictors chosen mostly by intuition (things that plausibly correlate
+# with workclass/occupation/country) rather than any formal feature
+# selection - tau_grid ranges were picked by eyeballing how big each
+# field's category counts were, native-country needed a wider range since
+# it has more sparse categories
 TARGET_CONFIG = {
     "workclass": {
         "flag": "workclass_was_missing",
@@ -109,6 +113,20 @@ TARGET_CONFIG = {
 
 @dataclass
 class DirichletImputationModel:
+    """Holds a fitted Dirichlet-multinomial imputation model for one field.
+
+    Attributes:
+        target: Name of the categorical column being imputed.
+        predictors: Columns used to build the conditioning cells.
+        categories: Ordered list of possible category values.
+        tau: Shrinkage strength pulling cell-level estimates toward the
+            global distribution - higher tau means more shrinkage, which
+            matters most for cells with few observed rows.
+        global_probs: Overall category distribution across all training rows.
+        cell_probs: Posterior category distribution per predictor combination.
+        cell_sizes: Number of training rows observed in each predictor cell.
+    """
+
     target: str
     predictors: list[str]
     categories: list[str]
@@ -119,10 +137,30 @@ class DirichletImputationModel:
 
 
 def _normalize_series(series: pd.Series) -> pd.Series:
+    """Coerces a column to string, filling NaN with the literal "Missing".
+
+    Args:
+        series: Any pandas Series, typically an object-dtype column.
+
+    Returns:
+        A string-typed series with missing values replaced by "Missing".
+    """
     return series.astype("string").fillna("Missing").str.strip()
 
 
 def _make_key(df: pd.DataFrame, predictors: Iterable[str]) -> pd.Series:
+    """Concatenates predictor columns into a single string key per row.
+
+    This key defines the "cell" each row belongs to for the hierarchical
+    model - rows with the same predictor combination share a cell.
+
+    Args:
+        df: Dataframe containing the predictor columns.
+        predictors: Column names to combine into the key.
+
+    Returns:
+        A series of "||"-joined string keys, one per row.
+    """
     cols = [df[c].astype("string").fillna("Missing") for c in predictors]
     key = cols[0]
     for col in cols[1:]:
@@ -131,6 +169,16 @@ def _make_key(df: pd.DataFrame, predictors: Iterable[str]) -> pd.Series:
 
 
 def _load_data() -> pd.DataFrame:
+    """Loads the cleaned Adult dataset produced by cleaning.py.
+
+    Returns:
+        The cleaned dataframe with all object columns normalized via
+        _normalize_series.
+
+    Raises:
+        FileNotFoundError: If adult_clean_with_flags.csv doesn't exist yet
+            (cleaning.py needs to run first).
+    """
     path = DATA_DIR / "adult_clean_with_flags.csv"
     if not path.exists():
         raise FileNotFoundError(f"Missing cleaned input: {path}")
@@ -144,10 +192,30 @@ def _load_data() -> pd.DataFrame:
 
 
 def _missing_count(df: pd.DataFrame, flag_col: str) -> int:
+    """Counts rows flagged as missing for a given field.
+
+    Args:
+        df: Dataframe containing the flag column.
+        flag_col: Name of the *_was_missing boolean column.
+
+    Returns:
+        Count of True values in flag_col, or 0 if the column isn't present.
+    """
     return int(df[flag_col].fillna(False).astype(bool).sum()) if flag_col in df.columns else 0
 
 
 def _observed_rows(df: pd.DataFrame, target: str, flag_col: str) -> pd.DataFrame:
+    """Filters to rows where the target field actually has a real value.
+
+    Args:
+        df: Full dataframe.
+        target: Column name being modelled (e.g. "workclass").
+        flag_col: Corresponding *_was_missing flag column.
+
+    Returns:
+        Rows where the field wasn't flagged missing and isn't the literal
+        "Missing" placeholder - i.e. rows usable for training/validation.
+    """
     observed = df.loc[~df[flag_col].fillna(False).astype(bool)].copy()
     observed = observed.loc[observed[target].notna()]
     observed = observed.loc[observed[target] != "Missing"].copy()
@@ -155,11 +223,34 @@ def _observed_rows(df: pd.DataFrame, target: str, flag_col: str) -> pd.DataFrame
 
 
 def _category_order(series: pd.Series) -> list[str]:
+    """Orders category labels by frequency, most common first.
+
+    Args:
+        series: Categorical column to summarize.
+
+    Returns:
+        List of category labels sorted from most to least frequent.
+    """
     counts = series.value_counts(dropna=True)
     return counts.index.astype(str).tolist()
 
 
 def _stratified_holdout_mask(df: pd.DataFrame, target: str, frac: float = 0.10, seed: int = SEED) -> pd.Series:
+    """Builds a holdout mask that samples a fixed fraction from each category.
+
+    Plain random sampling risked leaving rare categories with zero holdout
+    rows, which would make the validation score for those categories
+    meaningless - stratifying by target category avoids that.
+
+    Args:
+        df: Dataframe to split.
+        target: Column to stratify the holdout split by.
+        frac: Fraction of each category's rows to hold out.
+        seed: Random seed for reproducibility.
+
+    Returns:
+        Boolean series, True for rows selected as holdout.
+    """
     mask = pd.Series(False, index=df.index)
     rng = np.random.default_rng(seed)
     for cat, idx in df.groupby(target).groups.items():
@@ -175,7 +266,24 @@ def _stratified_holdout_mask(df: pd.DataFrame, target: str, frac: float = 0.10, 
     return mask
 
 
-def _fit_dirichlet_model(train: pd.DataFrame, target: str, predictors: list[str], tau: float, all_categories: list[str]) -> DirichletImputationModel:
+def _fit_dirichlet_model(train: pd.DataFrame, target: str, predictors: list[str], tau: float,
+                         all_categories: list[str]) -> DirichletImputationModel:
+    """Fits a Dirichlet-multinomial model with global-prior shrinkage.
+
+    Each predictor-combination "cell" gets its own posterior category distribution, computed as:
+    cell counts + tau * global_probs, then normalized. Small tau means each cell relies mostly on its own data; large
+    tau pulls sparse cells back toward the global distribution.
+
+    Args:
+        train: Training rows (already restricted to observed target values).
+        target: Column being modelled.
+        predictors: Columns defining the conditioning cells.
+        tau: Shrinkage strength.
+        all_categories: Full list of possible target category values.
+
+    Returns:
+        A fitted DirichletImputationModel.
+    """
     global_counts = train[target].value_counts().reindex(all_categories, fill_value=0).astype(float)
     alpha0 = 0.5
     global_probs = (global_counts + alpha0) / (global_counts.sum() + alpha0 * len(all_categories))
@@ -196,6 +304,19 @@ def _fit_dirichlet_model(train: pd.DataFrame, target: str, predictors: list[str]
 
 
 def _predict_proba(model: DirichletImputationModel, rows: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
+    """Looks up the predicted category distribution for a set of rows.
+
+    Rows whose predictor combination was never seen during training fall back to the global distribution rather than
+    producing NaN.
+
+    Args:
+        model: Fitted DirichletImputationModel.
+        rows: Rows to predict for.
+
+    Returns:
+        A tuple of (predicted probability dataframe, cell size series),
+        both indexed the same as `rows`.
+    """
     keys = _make_key(rows, model.predictors)
     pred = model.cell_probs.reindex(keys)
     pred = pred[model.categories].copy()
@@ -205,6 +326,18 @@ def _predict_proba(model: DirichletImputationModel, rows: pd.DataFrame) -> tuple
 
 
 def _score_rows(model: DirichletImputationModel, rows: pd.DataFrame, true_col: str, target_name: str) -> pd.DataFrame:
+    """Scores model predictions against known true values.
+
+    Args:
+        model: Fitted DirichletImputationModel.
+        rows: Rows with a known true value to compare against.
+        true_col: Column holding the true category value.
+        target_name: Label to record in the output ("target" column).
+
+    Returns:
+        Per-row dataframe with predicted/true values, predicted probability of the true class, entropy of the predicted
+        distribution, and the top-3 most likely categories.
+    """
     probs, sizes = _predict_proba(model, rows)
     probs_np = probs.to_numpy()
     cat_to_idx = {c: i for i, c in enumerate(model.categories)}
@@ -223,7 +356,24 @@ def _score_rows(model: DirichletImputationModel, rows: pd.DataFrame, true_col: s
     return out
 
 
-def _select_tau(train: pd.DataFrame, validation: pd.DataFrame, target: str, predictors: list[str], categories: list[str], tau_grid: list[float]) -> tuple[float, pd.DataFrame]:
+def _select_tau(train: pd.DataFrame, validation: pd.DataFrame, target: str, predictors: list[str],
+                categories: list[str], tau_grid: list[float]) -> tuple[float, pd.DataFrame]:
+    """Picks the best tau by comparing validation log-probability across a grid.
+
+    Went with mean log-probability of the true class as the selection metric rather than raw accuracy, since accuracy
+    doesn't reward the model for being well-calibrated when it's uncertain.
+
+    Args:
+        train: Training rows.
+        validation: Held-out rows used to score each candidate tau.
+        target: Column being modelled.
+        predictors: Columns defining the conditioning cells.
+        categories: Full list of possible target category values.
+        tau_grid: Candidate tau values to try.
+
+    Returns:
+        Tuple of (best tau value, dataframe of scores for every tau tried).
+    """
     rows = []
     best_tau = tau_grid[0]
     best_score = -np.inf
@@ -252,10 +402,28 @@ def _select_tau(train: pd.DataFrame, validation: pd.DataFrame, target: str, pred
     return best_tau, pd.DataFrame(rows)
 
 
-def _impute_missing(model: DirichletImputationModel, df: pd.DataFrame, target: str, flag_col: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+def _impute_missing(model: DirichletImputationModel, df: pd.DataFrame, target: str, flag_col: str) -> tuple[
+    pd.DataFrame, pd.DataFrame]:
+    """Fills in missing values for one target field using the fitted model.
+
+    Samples from the posterior distribution rather than always taking the mode, so the imputed dataset doesn't
+    artificially inflate the most common category - the mode is still recorded separately in case that's preferred later.
+
+    Args:
+        model: Fitted DirichletImputationModel for this target.
+        df: Full dataframe (with missing values still present for this
+            target).
+        target: Column being imputed.
+        flag_col: Corresponding *_was_missing flag column.
+
+    Returns:
+        Tuple of (per-row imputation detail dataframe, updated full dataframe with missing values filled in and
+        *_bayes_* columns added).
+    """
     missing = df.loc[df[flag_col].fillna(False).astype(bool)].copy()
     if missing.empty:
-        return pd.DataFrame(columns=["row_id", "target", "imputed_value", "imputed_prob", "posterior_entropy", "cell_size", "tau"]), df
+        return pd.DataFrame(
+            columns=["row_id", "target", "imputed_value", "imputed_prob", "posterior_entropy", "cell_size", "tau"]), df
     probs, sizes = _predict_proba(model, missing)
     probs_np = probs.to_numpy()
     sampled_idx = [RNG.choice(len(model.categories), p=row) for row in probs_np]
@@ -266,23 +434,44 @@ def _impute_missing(model: DirichletImputationModel, df: pd.DataFrame, target: s
     miss_out["mode_value"] = [model.categories[i] for i in mode_idx]
     miss_out["mode_prob"] = probs_np[np.arange(len(missing)), mode_idx]
     miss_out["imputed_prob"] = probs_np[np.arange(len(missing)), sampled_idx]
-    miss_out["posterior_entropy"] = -np.sum(np.clip(probs_np, 1e-12, 1.0) * np.log(np.clip(probs_np, 1e-12, 1.0)), axis=1)
+    miss_out["posterior_entropy"] = -np.sum(np.clip(probs_np, 1e-12, 1.0) * np.log(np.clip(probs_np, 1e-12, 1.0)),
+                                            axis=1)
     miss_out["cell_size"] = sizes.values
     miss_out["tau"] = model.tau
     updated = df.copy()
-    updated.loc[updated[flag_col].fillna(False).astype(bool), target] = miss_out.set_index("row_id").loc[updated.loc[updated[flag_col].fillna(False).astype(bool), "row_id"].values, "imputed_value"].values
+    updated.loc[updated[flag_col].fillna(False).astype(bool), target] = miss_out.set_index("row_id").loc[
+        updated.loc[updated[flag_col].fillna(False).astype(bool), "row_id"].values, "imputed_value"].values
     updated[f"{target}_bayes_imputed"] = False
     updated.loc[updated[flag_col].fillna(False).astype(bool), f"{target}_bayes_imputed"] = True
     updated[f"{target}_bayes_imputed_prob"] = np.nan
-    updated.loc[updated[flag_col].fillna(False).astype(bool), f"{target}_bayes_imputed_prob"] = miss_out["imputed_prob"].values
+    updated.loc[updated[flag_col].fillna(False).astype(bool), f"{target}_bayes_imputed_prob"] = miss_out[
+        "imputed_prob"].values
     updated[f"{target}_bayes_mode_prob"] = np.nan
-    updated.loc[updated[flag_col].fillna(False).astype(bool), f"{target}_bayes_mode_prob"] = miss_out["mode_prob"].values
+    updated.loc[updated[flag_col].fillna(False).astype(bool), f"{target}_bayes_mode_prob"] = miss_out[
+        "mode_prob"].values
     updated[f"{target}_bayes_entropy"] = np.nan
-    updated.loc[updated[flag_col].fillna(False).astype(bool), f"{target}_bayes_entropy"] = miss_out["posterior_entropy"].values
+    updated.loc[updated[flag_col].fillna(False).astype(bool), f"{target}_bayes_entropy"] = miss_out[
+        "posterior_entropy"].values
     return miss_out, updated
 
 
-def _fit_income_beta_binomial(df: pd.DataFrame, group_cols: list[str], group_name: str, min_n: int = 30) -> pd.DataFrame:
+def _fit_income_beta_binomial(df: pd.DataFrame, group_cols: list[str], group_name: str,
+                              min_n: int = 30) -> pd.DataFrame:
+    """Estimates P(income > 50K) with a credible interval for each subgroup.
+
+    Uses a Beta(0.5, 0.5) Jeffreys prior, which is a reasonable weakly-informative default for a binomial proportion and
+    avoids the prior dominating even for smaller subgroups. Groups smaller than min_n get dropped rather than reported,
+    since their intervals would be too wide to be useful anyway.
+
+    Args:
+        df: Dataframe with an income_binary column.
+        group_cols: Columns to group by (e.g. ["workclass_group"]).
+        group_name: Label to record in the output ("grouping" column).
+        min_n: Minimum group size required to report a result.
+
+    Returns:
+        Dataframe with one row per subgroup: n, successes/failures, posterior mean, 95% credible interval, and posterior SD.
+    """
     work = df.copy()
     for c in group_cols:
         work[c] = work[c].astype("string").fillna("Missing")
@@ -321,6 +510,11 @@ def _fit_income_beta_binomial(df: pd.DataFrame, group_cols: list[str], group_nam
 
 
 def _plot_holdout_summary(summary_df: pd.DataFrame) -> None:
+    """Saves a bar chart comparing holdout accuracy and log-prob per target.
+
+    Args:
+        summary_df: Output of the per-target holdout scoring loop in main().
+    """
     if summary_df.empty:
         return
     fig, ax = plt.subplots(figsize=(10, 4.5))
@@ -338,6 +532,14 @@ def _plot_holdout_summary(summary_df: pd.DataFrame) -> None:
 
 
 def _plot_income_intervals(intervals: pd.DataFrame) -> None:
+    """Saves one credible-interval chart per grouping (top 12 by sample size).
+
+    Capped at the top 12 subgroups by size mainly so the x-axis stays readable - the smallest subgroups tend to have the
+    widest, least informative intervals anyway.
+
+    Args:
+        intervals: Output of _fit_income_beta_binomial, possibly concatenated across multiple groupings.
+    """
     if intervals.empty:
         return
     for grouping, group_df in intervals.groupby("grouping"):
@@ -363,9 +565,10 @@ def _plot_income_intervals(intervals: pd.DataFrame) -> None:
 
 
 def _write_readme() -> None:
+    """Writes a short plain-text summary of outputs and method to data/bayes/."""
     with open(OUT_DIR / "README.txt", "w", encoding="utf-8") as f:
-        f.write("Objective 3 Bayesian outputs\n")
-        f.write("============================\n\n")
+        f.write("Bayesian modelling outputs\n")
+        f.write("===========================\n\n")
         f.write("Files:\n")
         f.write("- adult_bayes_imputed.csv\n")
         f.write("- bayesian_imputation_summary.csv\n")
@@ -380,6 +583,7 @@ def _write_readme() -> None:
 
 
 def main() -> None:
+    """Runs the full Bayesian pipeline: imputation, then income intervals."""
     df = _load_data()
 
     model_summaries = []
@@ -388,7 +592,6 @@ def main() -> None:
     imputed_df = df.copy()
     model_metadata = {"seed": SEED, "targets": {}, "income_groups": {}}
 
-    # Bayesian categorical imputation for each missing field.
     for target_raw, cfg in TARGET_CONFIG.items():
         target = str(target_raw)
         flag_col = str(cast(Any, cfg["flag"]))
@@ -415,7 +618,8 @@ def main() -> None:
                 "missing_count": _missing_count(df, flag_col),
                 "validation_rows": int(len(validation)),
                 "best_tau": float(best_tau),
-                "validation_accuracy": float((validation_scored["true_value"] == validation_scored["predicted_value"]).mean()),
+                "validation_accuracy": float(
+                    (validation_scored["true_value"] == validation_scored["predicted_value"]).mean()),
                 "validation_mean_log_prob": float(validation_scored["log_prob_true"].mean()),
                 "validation_mean_entropy": float(validation_scored["entropy"].mean()),
                 "validation_mean_cell_size": float(validation_scored["cell_size"].mean()),
@@ -433,11 +637,14 @@ def main() -> None:
             "missing_count": _missing_count(df, flag_col),
         }
 
-    holdout_predictions_df = pd.concat(holdout_predictions, ignore_index=True) if holdout_predictions else pd.DataFrame()
+    holdout_predictions_df = pd.concat(holdout_predictions,
+                                       ignore_index=True) if holdout_predictions else pd.DataFrame()
     summary_df = pd.DataFrame(holdout_scores)
     tau_df = pd.concat(model_summaries, ignore_index=True) if model_summaries else pd.DataFrame()
 
-    # Bayesian income-proportion inference for subgroups.
+    # income-by-subgroup credible intervals - three groupings chosen to
+    # match what ended up in the Tableau dashboard (education x sex was the
+    # most interesting cut, the other two are single-dimension for simplicity)
     income_df = df.copy()
     income_df["education_stage"] = income_df["education_stage"].astype("string").fillna("Missing")
     income_df["sex"] = income_df["sex"].astype("string").fillna("Missing")
@@ -454,7 +661,6 @@ def main() -> None:
         "samples": 20000,
     }
 
-    # Save imputed dataset and model artifacts.
     imputed_df.to_csv(OUT_DIR / "adult_bayes_imputed.csv", index=False)
     summary_df.to_csv(OUT_DIR / "bayesian_imputation_summary.csv", index=False)
     holdout_predictions_df.to_csv(OUT_DIR / "bayesian_holdout_predictions.csv", index=False)
@@ -468,7 +674,6 @@ def main() -> None:
     _plot_income_intervals(income_intervals)
     _write_readme()
 
-    # Console summary for a quick sanity check.
     print(f"Rows loaded: {len(df)}")
     print("Bayesian imputation summary:")
     print(summary_df.to_string(index=False))
@@ -477,5 +682,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-

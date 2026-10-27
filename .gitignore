@@ -3,18 +3,20 @@
 data/.DS_Store
 **/.DS_Store
 
-# Editor / environment
+# Editor / environment / IDE skills
 .idea
 .venv
+skills/
 
 # Backup / temp files
 adult_dashboard_BROKEN_BACKUP.twb
 adult_dashboard_FIXED.twb
 *.bak
 
-# Copyrighted coursework materials (do not publish)
+# Copyrighted coursework materials & internal coursework notes (do not publish)
 /data/VisualAnalyticsResitCourseworkSpecification.pdf
 /data/Visualization Analysis and Design - ebook.pdf
+docs/
 
 # Large generated data files (regenerate via code/ scripts instead)
 data/tableau/tableau_master.csv

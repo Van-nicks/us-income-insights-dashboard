@@ -1,19 +1,22 @@
-#!/usr/bin/env python3
-"""Objective 2: cleaning, semantic typing, and feature engineering for Adult.
+"""Cleans the raw Adult census data and engineers a set of derived features.
+
+Takes the raw adult.data / adult.test files, keeps all original columns, adds explicit *_was_missing flags instead of
+silently dropping rows, and builds a small set of grouped/binned features (age_group, education_stage, workclass_group,
+etc.) that are easier to filter and plot in Tableau than the raw categories.
 
 Inputs:
-  data/adult/adult.data
-  data/adult/adult.test
+    data/adult/adult.data
+    data/adult/adult.test
 
-Outputs written to data/cleaned/:
-  - adult_clean.csv
-  - adult_clean_with_flags.csv
-  - cleaning_summary.csv
-  - schema.json
+Outputs (written to data/cleaned/):
+    adult_clean.csv            - cleaned data, engineered features, no flags
+    adult_clean_with_flags.csv - same, plus *_was_missing columns
+    cleaning_summary.csv       - before/after missing + distinct counts
+    schema.json                - column list with semantic types
+    README.txt                 - short human-readable summary of the above
 
-This script keeps the raw variables, adds explicit missing-value flags,
-and engineers a small set of interpretable features for later Bayesian analysis,
-projection, and Tableau dashboarding.
+Usage:
+    python3 code/cleaning.py
 """
 
 from __future__ import annotations
@@ -24,12 +27,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "adult"
 OUT_DIR = ROOT / "data" / "cleaned"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-
 
 COLS = [
     "age",
@@ -58,6 +59,10 @@ NUMERIC_COLS = [
     "hours-per-week",
 ]
 
+# Grouping raw workclass/occupation/etc. categories down to something with
+# fewer, more readable buckets for the dashboard charts. Mapping choices are
+# roughly based on how similar the categories are in practice (e.g. both
+# self-employment types get merged), not on any strict standard.
 WORKCLASS_GROUPS = {
     "Private": "Private",
     "Self-emp-not-inc": "Self-employed",
@@ -96,6 +101,8 @@ OCCUPATION_GROUPS = {
     "Armed-Forces": "Protective/Government",
 }
 
+# Grouped mostly by region, not income level - reused this grouping instead
+# of a finer one since the country field is heavily skewed towards US anyway
 COUNTRY_GROUPS = {
     "United-States": "US",
     "Canada": "North America (non-US)",
@@ -142,7 +149,18 @@ COUNTRY_GROUPS = {
 
 
 def read_adult_file(path: Path) -> pd.DataFrame:
-    """Read one Adult dataset file and normalize it."""
+    """Reads one Adult dataset file and normalizes it into a clean dataframe.
+
+    adult.test needs the python engine with comment="|" because of the stray header line at the top of that file -
+    adult.data doesn't have that problem so it can use the faster C engine instead.
+
+    Args:
+        path: Path to an adult.data or adult.test file.
+
+    Returns:
+        A dataframe with standard column names, "?" values converted to NaN, numeric columns coerced to numeric dtype,
+        and the trailing period stripped from income labels (only present in adult.test).
+    """
     if path.name.endswith(".test"):
         df = pd.read_csv(
             path,
@@ -179,6 +197,14 @@ def read_adult_file(path: Path) -> pd.DataFrame:
 
 
 def load_raw_data() -> pd.DataFrame:
+    """Loads and concatenates adult.data and adult.test into one dataframe.
+
+    Returns:
+        Combined raw dataframe (before any cleaning or feature engineering).
+
+    Raises:
+        FileNotFoundError: If neither source file is present in DATA_DIR.
+    """
     files = []
     for name in ["adult.data", "adult.test"]:
         path = DATA_DIR / name
@@ -190,18 +216,42 @@ def load_raw_data() -> pd.DataFrame:
 
 
 def _group_age(age: pd.Series) -> pd.Series:
+    """Bins age into 6 groups of roughly working-life-stage width.
+
+    Args:
+        age: Numeric age column.
+
+    Returns:
+        Series of age group labels (18-24 through 65+).
+    """
     bins = [0, 24, 34, 44, 54, 64, 200]
     labels = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"]
     return pd.cut(age, bins=bins, labels=labels, right=True, include_lowest=True)
 
 
 def _group_hours(hours: pd.Series) -> pd.Series:
+    """Bins weekly hours worked into 5 groups centered on full-time (40h).
+
+    Args:
+        hours: Numeric hours-per-week column.
+
+    Returns:
+        Series of hours group labels (<20 through 51+).
+    """
     bins = [0, 19, 34, 40, 50, 1000]
     labels = ["<20", "20-34", "35-40", "41-50", "51+"]
     return pd.cut(hours, bins=bins, labels=labels, right=True, include_lowest=True)
 
 
 def _education_stage(education_num: pd.Series) -> pd.Series:
+    """Maps the numeric education-num field to readable education stages.
+
+    Args:
+        education_num: Numeric education-num column (years of schooling equivalent, as coded in the original Adult dataset).
+
+    Returns:
+        Series of education stage labels, ordered from lowest to highest.
+    """
     bins = [0, 6, 9, 12, 14, 20]
     labels = [
         "Primary or less",
@@ -214,6 +264,14 @@ def _education_stage(education_num: pd.Series) -> pd.Series:
 
 
 def _capital_activity(row: pd.Series) -> str:
+    """Classifies a row's capital gain/loss activity into one of 4 buckets.
+
+    Args:
+        row: A single row (Series) with capital-gain and capital-loss.
+
+    Returns:
+        One of "gain_and_loss", "gain_only", "loss_only", or "none".
+    """
     gain = row["capital-gain"] > 0
     loss = row["capital-loss"] > 0
     if gain and loss:
@@ -226,19 +284,31 @@ def _capital_activity(row: pd.Series) -> str:
 
 
 def clean_and_engineer(df: pd.DataFrame) -> pd.DataFrame:
+    """Cleans the raw dataframe and adds all engineered feature columns.
+
+    Missing categorical values are kept visible as a "Missing" category rather than dropped, since dropping ~7% of rows
+    felt like it would bias the later Bayesian and clustering steps more than just labelling it honestly. The
+    *_was_missing flags preserve exactly which cells were originally empty, in case that's needed later.
+
+    Args:
+        df: Raw combined Adult dataframe (output of load_raw_data).
+
+    Returns:
+        Cleaned dataframe with row_id, engineered features, and *_was_missing flag columns appended.
+    """
     cleaned = df.copy()
     cleaned.insert(0, "row_id", np.arange(1, len(cleaned) + 1))
 
-    # Preserve missingness explicitly before replacing text fields with a sentinel category.
+    # capture missingness before it gets papered over by fillna below
     missing_flags = {f"{c}_was_missing": cleaned[c].isna() for c in COLS}
 
-    for c in ["workclass", "education", "marital-status", "occupation", "relationship", "race", "sex", "native-country"]:
+    for c in ["workclass", "education", "marital-status", "occupation", "relationship", "race", "sex",
+              "native-country"]:
         cleaned[c] = cleaned[c].fillna("Missing").astype("string")
 
     cleaned["income"] = cleaned["income"].fillna("Missing").astype("string")
     cleaned["income_binary"] = cleaned["income"].map({"<=50K": 0, ">50K": 1})
 
-    # Engineered, interpretable feature groups.
     cleaned["age_group"] = _group_age(cleaned["age"])
     cleaned["hours_group"] = _group_hours(cleaned["hours-per-week"])
     cleaned["education_stage"] = _education_stage(cleaned["education-num"])
@@ -254,7 +324,8 @@ def clean_and_engineer(df: pd.DataFrame) -> pd.DataFrame:
     cleaned["is_us_native"] = cleaned["native-country"].eq("United-States")
     cleaned["is_missing_income_label"] = cleaned["income"].eq("Missing")
 
-    # Add explicit category order for the most important ordinal features.
+    # give the ordinal fields an explicit order so Tableau/pandas sort them
+    # correctly instead of alphabetically
     cleaned["age_group"] = pd.Categorical(
         cleaned["age_group"],
         categories=["18-24", "25-34", "35-44", "45-54", "55-64", "65+"],
@@ -277,7 +348,7 @@ def clean_and_engineer(df: pd.DataFrame) -> pd.DataFrame:
         ordered=True,
     )
 
-    # Convert booleans to clearer 0/1 integer fields for Tableau filtering.
+    # Tableau filters on booleans a bit awkwardly, 0/1 ints are easier to work with
     for c in ["has_capital_gain", "has_capital_loss", "is_us_native", "is_missing_income_label"]:
         cleaned[c] = cleaned[c].astype(int)
 
@@ -288,11 +359,20 @@ def clean_and_engineer(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_schema(df: pd.DataFrame) -> list[dict]:
+    """Builds a per-column schema listing semantic type, missing count, dtype.
+
+    Args:
+        df: The cleaned dataframe (with flags).
+
+    Returns:
+        A list of dicts, one per column, suitable for dumping to schema.json.
+    """
     schema = []
     for c in df.columns:
         if c == "row_id":
             semantic = "identifier"
-        elif c in NUMERIC_COLS or c in {"income_binary", "has_capital_gain", "has_capital_loss", "is_us_native", "is_missing_income_label", "capital_net", "log_fnlwgt"}:
+        elif c in NUMERIC_COLS or c in {"income_binary", "has_capital_gain", "has_capital_loss", "is_us_native",
+                                        "is_missing_income_label", "capital_net", "log_fnlwgt"}:
             semantic = "numeric"
         elif c.endswith("_was_missing"):
             semantic = "flag"
@@ -310,6 +390,16 @@ def build_schema(df: pd.DataFrame) -> list[dict]:
 
 
 def summarize_cleaning(raw: pd.DataFrame, cleaned: pd.DataFrame) -> pd.DataFrame:
+    """Compares missing/distinct value counts before and after cleaning.
+
+    Args:
+        raw: Dataframe before cleaning (output of load_raw_data).
+        cleaned: Dataframe after cleaning (output of clean_and_engineer).
+
+    Returns:
+        A dataframe with one row per original column, showing
+        missing_before/after and distinct_before/after counts.
+    """
     rows = []
     for c in COLS:
         rows.append({
@@ -323,10 +413,10 @@ def summarize_cleaning(raw: pd.DataFrame, cleaned: pd.DataFrame) -> pd.DataFrame
 
 
 def main() -> None:
+    """Runs the full cleaning pipeline and writes all outputs to data/cleaned/."""
     raw = load_raw_data()
     cleaned = clean_and_engineer(raw)
 
-    # Save outputs
     cleaned_cols = [c for c in cleaned.columns if not c.endswith("_was_missing")]
     cleaned[cleaned_cols].to_csv(OUT_DIR / "adult_clean.csv", index=False)
     cleaned.to_csv(OUT_DIR / "adult_clean_with_flags.csv", index=False)
@@ -365,7 +455,6 @@ def main() -> None:
     with open(OUT_DIR / "schema.json", "w", encoding="utf-8") as f:
         json.dump(schema, f, indent=2)
 
-    # Simple README for the cleaned folder.
     with open(OUT_DIR / "README.txt", "w", encoding="utf-8") as f:
         f.write("Adult cleaned dataset outputs\n")
         f.write("============================\n\n")
@@ -379,7 +468,6 @@ def main() -> None:
         f.write("- Engineered ordinal/categorical summary fields for dashboarding\n")
         f.write("- row_id preserved for joining projections and tooltips\n")
 
-    # Console checks for a fast sanity scan.
     print(f"Raw rows: {len(raw)}")
     print(f"Cleaned rows: {len(cleaned)}")
     print("Missing values after cleaning (raw variables):")
@@ -389,6 +477,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
-
