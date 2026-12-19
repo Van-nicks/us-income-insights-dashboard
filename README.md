@@ -2,6 +2,15 @@
 
 An end-to-end visual analytics project exploring socio-economic and income patterns (`>$50K` vs `<=50K`) in the 1994 US Census (UCI Adult) dataset ($N = 48,842$). The project covers exploratory data profiling, semantic cleaning and feature engineering, hierarchical Bayesian imputation and credible-interval modeling, linear and non-linear dimensionality reduction, cluster profiling, and a three-dashboard interactive Tableau workbook.
 
+## Dashboard Preview
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/dashboard-demographics-overview.jpg" alt="Demographics overview dashboard showing income patterns across age, education, employment, occupation, region, and sex" width="100%"></td>
+    <td width="50%"><img src="assets/dashboard-dimensionality-reduction-clustering.jpg" alt="Dimensionality reduction and clustering dashboard comparing PCA and UMAP projections" width="100%"></td>
+  </tr>
+</table>
+
 ## Project Status — Complete
 
 - **Data Profiling & Exploratory Analysis** (`data/summary/`): Combined `adult.data` and `adult.test` ($48,842$ records), profiled variable types, quantified missingness (concentrated in `occupation`, `workclass`, and `native-country`), and generated baseline distributions.
